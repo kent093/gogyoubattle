@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#29362c">
+  <title>五行バトル｜スマホ版 試作</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">五行の読み合い</p>
+        <h1>五行バトル</h1>
+      </div>
+      <span class="build-label">スマホ版 試作</span>
+    </header>
+
+    <section class="settings-card">
+      <label>ルール
+        <select id="modeSelect">
+          <option value="koku">相克</option>
+          <option value="sho">相生</option>
+        </select>
+      </label>
+      <label>対戦相手
+        <select id="aiSelect">
+          <option value="history">履歴読み型</option>
+          <option value="pattern">癖あり型</option>
+          <option value="random">ランダム型</option>
+        </select>
+      </label>
+      <label>試合の長さ
+        <select id="setSelect">
+          <option value="1">3ラウンド</option>
+          <option value="3">9ラウンド</option>
+          <option value="5" selected>15ラウンド</option>
+        </select>
+      </label>
+      <button id="resetButton" class="quiet-button" type="button" aria-label="試合を最初から">やり直す</button>
+    </section>
+
+    <section class="score-card" aria-live="polite">
+      <div class="score-heading">
+        <span id="modePill" class="mode-pill">五行相克</span>
+        <span id="roundProgress">第1セット・第1ラウンド</span>
+      </div>
+      <p id="modeDescription" class="mode-description">相手を剋する側が勝利します。</p>
+      <div class="score-row">
+        <div class="score-side"><span>あなた</span><strong id="playerPoints">0</strong><small>ポイント</small></div>
+        <span class="versus">VS</span>
+        <div class="score-side"><span>五行の賢人</span><strong id="aiPoints">0</strong><small>ポイント</small></div>
+      </div>
+      <p class="point-rule">ラウンド勝利 +1点 ／ 引き分け 0点</p>
+    </section>
+
+    <main class="main-content">
+      <section class="battle-card card">
+        <div class="section-topline">
+          <div><p class="kicker">同時選択</p><h2>対戦状況</h2></div>
+          <span id="phaseLabel" class="phase-pill">手を選んでください</span>
+        </div>
+        <div class="fighters">
+          <div class="fighter">
+            <span class="fighter-name">あなた</span>
+            <div class="seal player-seal" id="playerSeal"><strong>？</strong><small>選択前</small></div>
+            <span id="playerRemaining" class="remaining">残り5手</span>
+            <div id="playerUsedInline" class="used-inline"><span>未使用</span></div>
+          </div>
+          <div class="vs-mark">対</div>
+          <div class="fighter">
+            <span class="fighter-name">五行の賢人</span>
+            <div class="seal sage-seal" id="aiSeal"><strong>封</strong><small>手は非公開</small></div>
+            <span id="aiRemaining" class="remaining">残り5手</span>
+            <div id="aiUsedInline" class="used-inline"><span>未使用</span></div>
+          </div>
+        </div>
+        <div id="roundResult" class="round-result" aria-live="polite">
+          <strong>五行を選ぼう</strong>
+          <p>あなたと賢人が手を選ぶと、結果が同時に公開されます。</p>
+        </div>
+        <div id="battleEffects" class="battle-effects" aria-hidden="true"></div>
+      </section>
+
+      <section class="sheet-card card" aria-labelledby="sheetHeading">
+        <div class="section-topline">
+          <div><p class="kicker">残りの手を確認</p><h2 id="sheetHeading">五行シート</h2></div>
+          <span class="sheet-help">使用済みは暗く表示</span>
+        </div>
+        <div class="view-switch" role="group" aria-label="五行シートの視点">
+          <button type="button" class="view-button active" data-view="player" aria-pressed="true">あなた視点</button>
+          <button type="button" class="view-button" data-view="ai" aria-pressed="false">賢人視点</button>
+        </div>
+        <div class="sheet-stage">
+          <div class="sheet-view active" id="playerSheetView">
+            <div class="sheet-view-title"><strong>あなたの視点</strong><span id="playerSheetCount">残り5手</span></div>
+            <div id="playerSheet" class="sheet-svg-wrap" aria-label="あなたの五行シート"></div>
+          </div>
+          <div class="sheet-view" id="aiSheetView" hidden>
+            <div class="sheet-view-title"><strong>賢人の視点</strong><span id="aiSheetCount">残り5手</span></div>
+            <div id="aiSheet" class="sheet-svg-wrap" aria-label="賢人の五行シート"></div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="legend-dot"></i>未使用</span>
+          <span><i class="legend-dot used"></i>使用済み</span>
+          <span><i class="legend-line win"></i>勝てる関係</span>
+          <span><i class="legend-line lose"></i>負ける関係</span>
+        </div>
+      </section>
+
+      <section class="hand-card card" aria-labelledby="handHeading">
+        <div class="section-topline hand-heading">
+          <div><p class="kicker">次の一手を決める</p><h2 id="handHeading">あなたの五行</h2></div>
+          <span class="hand-help">「相性」で確認してから選択</span>
+        </div>
+        <div id="elementChoices" class="hand-grid">
+          <div class="hand-item wood"><button class="element-choice" data-element="木" type="button">木</button><button class="info-button" data-preview-element="木" type="button">相性</button></div>
+          <div class="hand-item fire"><button class="element-choice" data-element="火" type="button">火</button><button class="info-button" data-preview-element="火" type="button">相性</button></div>
+          <div class="hand-item earth"><button class="element-choice" data-element="土" type="button">土</button><button class="info-button" data-preview-element="土" type="button">相性</button></div>
+          <div class="hand-item metal"><button class="element-choice" data-element="金" type="button">金</button><button class="info-button" data-preview-element="金" type="button">相性</button></div>
+          <div class="hand-item water"><button class="element-choice" data-element="水" type="button">水</button><button class="info-button" data-preview-element="水" type="button">相性</button></div>
+        </div>
+        <div id="relationPreviewPanel" class="relation-preview" hidden aria-live="polite"></div>
+        <p id="selectionHint" class="selection-hint">この3ラウンドでは、同じ五行を再使用できません。</p>
+        <p id="actionNote" class="action-note">選択後は結果を確認して次へ進みます。</p>
+        <button id="nextButton" class="next-button" type="button" disabled>次のラウンドへ</button>
+      </section>
+
+      <section class="conversation-card card" aria-labelledby="chatHeading">
+        <details id="chatDetails" open>
+          <summary><span><span class="kicker">言葉による駆け引き</span><strong id="chatHeading">賢人とのチャット</strong></span><span class="summary-state" id="chatState">対話できます</span></summary>
+          <div class="sage-message"><span class="sage-mark">賢</span><p id="sageOpening">さて、どのように私の手を読む？ お前の考えを聞かせてほしい。</p></div>
+          <div id="chatLog" class="chat-log" aria-live="polite"><p class="empty-note">まだ会話はありません。賢人に話しかけてみましょう。</p></div>
+          <form id="chatForm" class="chat-form">
+            <label class="sr-only" for="chatInput">賢人へのメッセージ</label>
+            <input id="chatInput" type="text" maxlength="180" placeholder="予想や考えを伝える……" autocomplete="off">
+            <button id="chatSend" type="submit">送信</button>
+          </form>
+          <p id="chatNote" class="sub-note">試作品の簡易チャットです。</p>
+        </details>
+      </section>
+
+      <section class="detail-card card">
+        <details id="reasonDetails">
+          <summary><span><span class="kicker">選択後に公開</span><strong>AIの判断理由</strong></span><span class="summary-state">確認する</span></summary>
+          <div id="aiReason" class="ai-reason">AIの手が公開されると、観察した情報・予測・選択理由を表示します。</div>
+        </details>
+      </section>
+
+      <section class="detail-card card">
+        <details id="historyDetails">
+          <summary><span><span class="kicker">この試合の記録</span><strong>対戦履歴</strong></span><span class="summary-state">確認する</span></summary>
+          <button id="clearHistoryButton" class="clear-history" type="button">表示をクリア</button>
+          <div id="matchHistory" class="match-history"><p class="empty-note">対戦が始まると履歴が表示されます。</p></div>
+        </details>
+      </section>
+    </main>
+
+    <footer class="footer-note">スマホ専用の試作画面です。PC版のファイルとは独立しています。加護システムは含みません。</footer>
+  </div>
+
+  <div id="resultModal" class="modal-backdrop" hidden>
+    <section class="result-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <p class="kicker">試合結果</p>
+      <h2 id="modalTitle">試合終了</h2>
+      <p id="modalMessage"></p>
+      <div class="modal-scores">
+        <div><span>あなた</span><strong id="modalPlayerScore">0</strong><small>ポイント</small></div>
+        <div><span>賢人</span><strong id="modalAiScore">0</strong><small>ポイント</small></div>
+        <div><span>引き分け</span><strong id="modalDrawScore">0</strong><small>ラウンド</small></div>
+      </div>
+      <button id="playAgainButton" class="next-button" type="button">もう一度対戦</button>
+    </section>
+  </div>
+</body>
+</html>
