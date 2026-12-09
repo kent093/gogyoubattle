@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#252b24">
+  <meta name="description" content="五行の相克・相生を使った読み合い対戦ゲームの試作品">
+  <title>五行バトル｜試作品 v0.5</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="brand-block">
+        <p class="eyebrow">五行の読み合い</p>
+        <h1>五行バトル</h1>
+        <p class="brand-description">相手の手を読み、五行を選ぶ。</p>
+      </div>
+      <div class="version-label">試作品 v0.5</div>
+    </header>
+
+    <section class="settings-panel panel" aria-label="対戦設定">
+      <div class="setting-field">
+        <label for="modeSelect">対戦ルール</label>
+        <select id="modeSelect">
+          <option value="koku">五行相克</option>
+          <option value="sho">五行相生</option>
+        </select>
+      </div>
+      <div class="setting-field">
+        <label for="aiSelect">対戦相手</label>
+        <select id="aiSelect">
+          <option value="history">履歴読み型</option>
+          <option value="pattern">癖あり型</option>
+          <option value="random">ランダム型</option>
+        </select>
+      </div>
+      <div class="setting-field">
+        <label for="setSelect">試合の長さ</label>
+        <select id="setSelect">
+          <option value="1">1セット</option>
+          <option value="3">3セット</option>
+          <option value="5" selected>5セット</option>
+        </select>
+      </div>
+      <button class="button button-dark reset-button" id="resetButton" type="button">試合を最初から</button>
+    </section>
+
+    <section class="match-overview panel" aria-label="試合状況">
+      <div class="mode-summary">
+        <div class="mode-heading-line">
+          <span class="mode-pill" id="modePill">五行相克</span>
+          <span class="mode-description" id="modeDescription">相手を剋する側が勝利します。</span>
+        </div>
+        <div class="round-progress" id="roundProgress">第1セット ・ 第1ラウンド</div>
+        <div class="scoring-note">ラウンド勝利で1ポイント／引き分けは0ポイント</div>
+      </div>
+      <div class="scoreboard" aria-live="polite">
+        <div class="score-side player-score">
+          <span class="score-name">あなた</span>
+          <strong id="playerPoints">0</strong>
+          <span class="score-caption">累計ポイント</span>
+        </div>
+        <span class="score-divider">対</span>
+        <div class="score-side opponent-score">
+          <span class="score-name">五行の賢人</span>
+          <strong id="aiPoints">0</strong>
+          <span class="score-caption">累計ポイント</span>
+        </div>
+      </div>
+    </section>
+
+    <main class="game-layout">
+      <div class="main-column">
+        <section class="battle-panel panel" aria-labelledby="battleHeading">
+          <div class="section-heading battle-heading">
+            <div>
+              <p class="section-kicker">同時選択の対戦</p>
+              <h2 id="battleHeading">対戦状況</h2>
+            </div>
+            <span class="phase-label" id="phaseLabel">あなたの手を選んでください</span>
+          </div>
+
+          <div class="arena" aria-live="polite">
+            <div class="battle-effects" id="battleEffects" aria-hidden="true"></div>
+            <div class="fighter-card player-fighter">
+              <div class="fighter-name">あなた</div>
+              <div class="fighter-seal player-seal" id="playerSeal">
+                <span class="seal-symbol">？</span>
+                <span class="seal-caption">選択前</span>
+              </div>
+              <div class="fighter-status" id="playerRemaining">残り5手</div>
+              <div class="used-elements" id="playerUsedInline" aria-label="あなたの使用済み五行">
+                <span class="empty-used">まだ使用していません</span>
+              </div>
+            </div>
+
+            <div class="arena-center">
+              <span class="versus-mark">VS</span>
+              <span class="simultaneous-note">同時選択</span>
+            </div>
+
+            <div class="fighter-card sage-fighter">
+              <div class="fighter-name">五行の賢人</div>
+              <div class="fighter-seal sage-seal" id="aiSeal">
+                <span class="seal-symbol">封</span>
+                <span class="seal-caption">選択は非公開</span>
+              </div>
+              <div class="fighter-status" id="aiRemaining">残り5手</div>
+              <div class="used-elements" id="aiUsedInline" aria-label="賢人の使用済み五行">
+                <span class="empty-used">まだ使用していません</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="round-result" id="roundResult" aria-live="polite">
+            <strong>対戦を始めよう</strong>
+            <p>五行を一つ選ぶと、AIも手を選びます。両者の選択は同時に公開されます。</p>
+          </div>
+
+        <section class="sheets-section" aria-labelledby="sheetsHeading">
+          <div class="section-heading sheets-heading">
+            <div>
+              <p class="section-kicker">残りの五行と関係を確認</p>
+              <h2 id="sheetsHeading">五行シート</h2>
+            </div>
+            <p class="sheets-explainer">暗くなった五行は使用済みです。その五行につながる矢印は表示しません。</p>
+          </div>
+          <div class="sheets-grid">
+            <article class="sheet-card panel player-view">
+              <div class="sheet-card-heading">
+                <h3>あなたの視点</h3>
+                <span id="playerSheetCount">残り5手</span>
+              </div>
+              <p class="sheet-caption">あなたが使用した五行は、色を残して暗く表示します。</p>
+              <div class="sheet-graphic" id="playerSheet" aria-label="あなたの使用状況を反映した五行シート"></div>
+            </article>
+            <article class="sheet-card panel sage-view">
+              <div class="sheet-card-heading">
+                <h3>賢人の視点</h3>
+                <span id="aiSheetCount">残り5手</span>
+              </div>
+              <p class="sheet-caption">賢人が使用した五行は、色を残して暗く表示します。</p>
+              <div class="sheet-graphic" id="aiSheet" aria-label="賢人の使用状況を反映した五行シート"></div>
+            </article>
+          </div>
+          <div class="sheet-legend panel" aria-label="五行シートの見方">
+            <span class="legend-item"><i class="legend-node"></i>未使用</span>
+            <span class="legend-item"><i class="legend-node used-node"></i>使用済み</span>
+            <span class="legend-item"><i class="legend-line win-style"></i>勝てる相手（実線）</span>
+            <span class="legend-item"><i class="legend-line lose-style"></i>負ける相手（破線）</span>
+            <span class="legend-item mode-legend" id="relationLegend">矢印：相克の関係</span>
+          </div>
+        </section>
+
+          <div class="selection-area">
+            <div class="selection-heading">
+              <div>
+                <h3>あなたの五行を選択</h3>
+                <p id="selectionHint">同じセット内では、使用した五行を再び選べません。</p>
+              </div>
+              <span class="hover-help">PC：五行にカーソルを合わせる／スマホ：各手札の「相性」をタップ</span>
+            </div>
+            <div class="element-choices" id="elementChoices">
+              <button class="element-choice wood" type="button" data-element="木"><span class="element-name">木</span><span class="element-reading">もく</span><span class="element-state">選択する</span></button>
+              <button class="element-choice fire" type="button" data-element="火"><span class="element-name">火</span><span class="element-reading">か</span><span class="element-state">選択する</span></button>
+              <button class="element-choice earth" type="button" data-element="土"><span class="element-name">土</span><span class="element-reading">ど</span><span class="element-state">選択する</span></button>
+              <button class="element-choice metal" type="button" data-element="金"><span class="element-name">金</span><span class="element-reading">ごん</span><span class="element-state">選択する</span></button>
+              <button class="element-choice water" type="button" data-element="水"><span class="element-name">水</span><span class="element-reading">すい</span><span class="element-state">選択する</span></button>
+            </div>
+            <div class="relation-preview-panel" id="relationPreviewPanel" hidden aria-live="polite"></div>
+          </div>
+
+          <div class="action-row">
+            <span class="action-note" id="actionNote">手を選ぶ前なら、賢人に話しかけることもできます。</span>
+            <button class="button button-primary" id="nextButton" type="button" disabled>次のラウンドへ</button>
+          </div>
+        </section>
+
+
+      </div>
+
+      <aside class="side-column">
+        <section class="panel chat-panel" aria-labelledby="chatHeading">
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="section-kicker">言葉による駆け引き</p>
+              <h2 id="chatHeading">賢人とのチャット</h2>
+            </div>
+            <span class="chat-state" id="chatState">対話できます</span>
+          </div>
+          <div class="sage-intro">
+            <div class="sage-emblem" aria-hidden="true"><span>賢</span></div>
+            <div class="sage-speech" id="sageOpening">さて、どのように私の手を読む？ お前の考えを聞かせてほしい。</div>
+          </div>
+          <div class="chat-log" id="chatLog" aria-live="polite" aria-label="チャット履歴">
+            <div class="chat-empty">まだ会話はありません。手を選ぶ前に、賢人へ話しかけてみましょう。</div>
+          </div>
+          <form class="chat-form" id="chatForm">
+            <label class="visually-hidden" for="chatInput">賢人へのメッセージ</label>
+            <input id="chatInput" type="text" maxlength="180" autocomplete="off" placeholder="考えや予想を伝える……">
+            <button class="button button-dark chat-send" id="chatSend" type="submit">送信</button>
+          </form>
+          <p class="chat-note" id="chatNote">試作品の簡易チャットです。履歴読み型は、発言中の五行名を予測材料にする場合があります。</p>
+        </section>
+
+        <section class="panel reasoning-panel" aria-labelledby="reasonHeading">
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="section-kicker">選択後に公開</p>
+              <h2 id="reasonHeading">AIの判断理由</h2>
+            </div>
+          </div>
+          <div id="aiReason" class="reason-placeholder">AIの手が公開されると、観察した情報・予測・選択理由を表示します。</div>
+        </section>
+
+        <section class="panel history-panel" aria-labelledby="historyHeading">
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="section-kicker">この試合の記録</p>
+              <h2 id="historyHeading">対戦履歴</h2>
+            </div>
+            <button class="text-button" id="clearHistoryButton" type="button">表示をクリア</button>
+          </div>
+          <div class="match-history" id="matchHistory">
+            <p class="history-empty">対戦が始まると、ここに結果が記録されます。</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="prototype-note">
+      <p>試作品 v0.5：1セット3ラウンド。ラウンド勝利ごとに1ポイント、引き分けは0ポイントです。セットは使用済み五行をリセットする区切りで、セット自体は得点単位ではありません。引き分けでも選んだ五行は使用済みになります。加護システムは含みません。</p>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="resultModal" hidden>
+    <section class="result-modal panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <p class="section-kicker">試合結果</p>
+      <h2 id="modalTitle">試合終了</h2>
+      <p id="modalMessage"></p>
+      <div class="modal-score-grid">
+        <div><span>あなたの獲得ポイント</span><strong id="modalPlayerScore">0</strong></div>
+        <div><span>賢人の獲得ポイント</span><strong id="modalAiScore">0</strong></div>
+        <div><span>引き分けラウンド</span><strong id="modalDrawScore">0</strong></div>
+      </div>
+      <button class="button button-primary" id="playAgainButton" type="button">もう一度対戦</button>
+    </section>
+  </div>
+</body>
+</html>
